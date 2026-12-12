@@ -1,0 +1,113 @@
+# Run: make test-rules
+# Synthetic series, 15 s steps. Every alert has a case that must fire AND cases that must stay silent.
+rule_files: [rules.yml]
+evaluation_interval: 15s
+
+tests:
+  - name: ttft slow with real traffic -> fires
+    interval: 15s
+    input_series:
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="0.25"}', values: "0+0x40" }
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="1"}',    values: "0+10x40" }
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="+Inf"}', values: "0+10x40" }
+      - { series: 'vllm:time_to_first_token_seconds_count',             values: "0+10x40" }
+    alert_rule_test:
+      - { eval_time: 30s, alertname: VllmTTFTp95High, exp_alerts: [] }   # pending, 'for: 1m' not elapsed
+      - eval_time: 4m
+        alertname: VllmTTFTp95High
+        exp_alerts:
+          - exp_labels: { severity: warn }
+            exp_annotations:
+              summary: "p95 time-to-first-token above 250 ms"
+              description: "p95 TTFT is 962.5ms. Open Jaeger (service vllm-laptop), sort Longest First, compare time_in_model_prefill, time_in_queue and time_in_model_decode."
+
+  - name: ttft slow but only a trickle of requests -> silent (too few samples to trust)
+    interval: 15s
+    input_series:
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="0.25"}', values: "0+0x40" }
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="1"}',    values: "0+1x40" }
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="+Inf"}', values: "0+1x40" }
+      - { series: 'vllm:time_to_first_token_seconds_count',             values: "0+1x40" }
+    alert_rule_test:
+      - { eval_time: 4m, alertname: VllmTTFTp95High, exp_alerts: [] }
+
+  - name: ttft fast -> silent
+    interval: 15s
+    input_series:
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="0.05"}', values: "0+10x40" }
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="0.25"}', values: "0+10x40" }
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="+Inf"}', values: "0+10x40" }
+      - { series: 'vllm:time_to_first_token_seconds_count',             values: "0+10x40" }
+    alert_rule_test:
+      - { eval_time: 4m, alertname: VllmTTFTp95High, exp_alerts: [] }
+
+  - name: ttft no traffic -> silent (NaN is not an alert)
+    interval: 15s
+    input_series:
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="0.25"}', values: "5x40" }
+      - { series: 'vllm:time_to_first_token_seconds_bucket{le="+Inf"}', values: "5x40" }
+      - { series: 'vllm:time_to_first_token_seconds_count',             values: "5x40" }
+    alert_rule_test:
+      - { eval_time: 4m, alertname: VllmTTFTp95High, exp_alerts: [] }
+
+  - name: cost trickle (19 tok/s processed) -> fires
+    interval: 15s
+    input_series:
+      - { series: 'vllm:prompt_tokens_total',     values: "0+150x40" }
+      - { series: 'vllm:generation_tokens_total', values: "0+135x40" }
+      - { series: 'vllm:request_success_total',   values: "0+4x40" }
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: VllmCostPerTokenSpike
+        exp_alerts:
+          - exp_labels: { severity: warn, placeholder_cost: "true" }
+            exp_annotations:
+              summary: "Cost per 1M tokens above $3 while traffic is arriving"
+              description: "7.31 $/1M tokens using the PLACEHOLDER $0.50/hour. Quiet-traffic baseline is about $0.7."
+
+  - name: cost at quiet-traffic baseline (200 tok/s) -> silent
+    interval: 15s
+    input_series:
+      - { series: 'vllm:prompt_tokens_total',     values: "0+1650x40" }
+      - { series: 'vllm:generation_tokens_total', values: "0+1350x40" }
+      - { series: 'vllm:request_success_total',   values: "0+40x40" }
+    alert_rule_test:
+      - { eval_time: 5m, alertname: VllmCostPerTokenSpike, exp_alerts: [] }
+
+  - name: cost during a long-prompt flood (12.7k tok/s) -> silent (cheap per token, but users wait)
+    interval: 15s
+    input_series:
+      - { series: 'vllm:prompt_tokens_total',     values: "0+190000x40" }
+      - { series: 'vllm:generation_tokens_total', values: "0+800x40" }
+      - { series: 'vllm:request_success_total',   values: "0+100x40" }
+    alert_rule_test:
+      - { eval_time: 5m, alertname: VllmCostPerTokenSpike, exp_alerts: [] }
+
+  - name: idle server (cost is +Inf, no requests) -> silent
+    interval: 15s
+    input_series:
+      - { series: 'vllm:prompt_tokens_total',     values: "100x40" }
+      - { series: 'vllm:generation_tokens_total', values: "100x40" }
+      - { series: 'vllm:request_success_total',   values: "7x40" }
+    alert_rule_test:
+      - { eval_time: 5m, alertname: VllmCostPerTokenSpike, exp_alerts: [] }
+
+  - name: target down -> fires
+    interval: 15s
+    input_series:
+      - { series: 'up{job="vllm",instance="host.docker.internal:8100"}', values: "0x20" }
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: VllmDown
+        exp_alerts:
+          - exp_labels: { severity: page, job: vllm, instance: "host.docker.internal:8100" }
+            exp_annotations:
+              summary: "vLLM target is down"
+              description: "Prometheus cannot scrape host.docker.internal:8100. The latency and cost alerts go quiet when there is no traffic, so this one covers 'server dead'."
+
+  - name: target up -> VllmDown silent
+    interval: 15s
+    input_series:
+      - { series: 'up{job="vllm",instance="host.docker.internal:8100"}', values: "1x20" }
+    alert_rule_test:
+      - { eval_time: 1m, alertname: VllmDown, exp_alerts: [] }

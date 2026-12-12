@@ -1,0 +1,53 @@
+# Alert + recording rules for the vLLM laptop lab.
+# All thresholds are LAPTOP numbers (RTX 3050 4 GB, Qwen2.5-0.5B), taken from the baseline in results/:
+#   quiet traffic (2 short-request workers): TTFT p95 ~21 ms (Jaeger), ~200 tokens/s processed.
+groups:
+  - name: vllm-cost
+    rules:
+      # PLACEHOLDER, not a real price. Replace with the actual $/hour of the GPU you rent.
+      - record: lab:gpu_usd_per_hour
+        expr: vector(0.5)
+        labels: { placeholder: "true", hardware: laptop }
+
+      # $ per 1M tokens PROCESSED (prompt + generated) = hourly cost / tokens per hour.
+      # This is really a utilisation metric: it goes up when the GPU is paid for but barely used.
+      # on() because the left side carries labels and the right side has none. +Inf when idle.
+      - record: lab:usd_per_million_tokens
+        expr: >
+          lab:gpu_usd_per_hour / 3600
+          / on() sum(rate(vllm:prompt_tokens_total[1m]) + rate(vllm:generation_tokens_total[1m]))
+          * 1e6
+
+  - name: vllm-alerts
+    rules:
+      - alert: VllmDown
+        expr: up{job="vllm"} == 0
+        for: 30s
+        labels: { severity: page }
+        annotations:
+          summary: "vLLM target is down"
+          description: "Prometheus cannot scrape {{ $labels.instance }}. The latency and cost alerts go quiet when there is no traffic, so this one covers 'server dead'."
+
+      # ~5x the quiet-traffic p95. Two guards: with no traffic the quantile is NaN (comparison false),
+      # and with fewer than ~6 requests a minute the bucket interpolation is too noisy to trust.
+      - alert: VllmTTFTp95High
+        expr: >
+          histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m]))) > 0.25
+          and on() sum(rate(vllm:time_to_first_token_seconds_count[1m])) > 0.1
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "p95 time-to-first-token above 250 ms"
+          description: "p95 TTFT is {{ $value | humanizeDuration }}. Open Jaeger (service vllm-laptop), sort Longest First, compare time_in_model_prefill, time_in_queue and time_in_model_decode."
+
+      # Fires when requests are arriving but the GPU is mostly idle (a trickle): you pay for the
+      # hour either way. It stays silent in a long-prompt flood, where cost per token is LOW.
+      - alert: VllmCostPerTokenSpike
+        expr: >
+          lab:usd_per_million_tokens > 3
+          and on() sum(rate(vllm:request_success_total[1m])) > 0
+        for: 2m
+        labels: { severity: warn, placeholder_cost: "true" }
+        annotations:
+          summary: "Cost per 1M tokens above $3 while traffic is arriving"
+          description: "{{ $value | printf \"%.2f\" }} $/1M tokens using the PLACEHOLDER $0.50/hour. Quiet-traffic baseline is about $0.7."

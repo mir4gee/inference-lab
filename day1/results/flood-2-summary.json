@@ -1,0 +1,153 @@
+{
+  "scenario": "flood",
+  "run_id": "2",
+  "hardware": "laptop RTX 3050 4GB, Qwen2.5-0.5B",
+  "words_per_long_prompt": 809,
+  "clean_start_wait_s": 70,
+  "windows_epoch": {
+    "baseline": [
+      1797093298.7324958,
+      1797093419.154196
+    ],
+    "flood": [
+      1797093419.1542234,
+      1797093689.7297235
+    ],
+    "recovery": [
+      1797093689.7297633,
+      1797093840.1690717
+    ]
+  },
+  "phases": {
+    "baseline": {
+      "requests": 326,
+      "errors": 0,
+      "client_latency_p50_s": 0.23806452751159668,
+      "client_latency_p95_s": 0.2407832145690918,
+      "prompt_tokens_median": 41.0,
+      "prom_ttft_p95_max_s": 0.0372,
+      "steady_tokens_per_s_processed_median": 197.0272727272727,
+      "steady_gen_tokens_per_s_median": 86.74545454545454,
+      "steady_usd_per_1m_tokens_median": 0.7058036062914352,
+      "max_waiting": 0.0,
+      "median_running": 0.0,
+      "max_kv_usage": 0.009404388714733591
+    },
+    "flood": {
+      "requests": 1815,
+      "errors": 0,
+      "client_latency_p50_s": 1.7434251308441162,
+      "client_latency_p95_s": 1.9199326038360596,
+      "prompt_tokens_median": 1848,
+      "prom_ttft_p95_max_s": 0.9769153225806451,
+      "steady_tokens_per_s_processed_median": 12443.663636363635,
+      "steady_gen_tokens_per_s_median": 53.65454545454545,
+      "steady_usd_per_1m_tokens_median": 0.011135844834838819,
+      "max_waiting": 1.0,
+      "median_running": 9.0,
+      "max_kv_usage": 0.8401253918495297
+    },
+    "recovery": {
+      "requests": 412,
+      "errors": 0,
+      "client_latency_p50_s": 0.23633670806884766,
+      "client_latency_p95_s": 0.24266362190246582,
+      "prompt_tokens_median": 42.0,
+      "prom_ttft_p95_max_s": 0.965,
+      "steady_tokens_per_s_processed_median": 203.30909090909088,
+      "steady_gen_tokens_per_s_median": 87.87272727272727,
+      "steady_usd_per_1m_tokens_median": 0.6836306505180678,
+      "max_waiting": 0.0,
+      "median_running": 1.0,
+      "max_kv_usage": 0.01253918495297801
+    }
+  },
+  "jaeger_per_phase": {
+    "baseline": {
+      "n": 326,
+      "queue_s": {
+        "p50": 1.8143000488635153e-05,
+        "p95": 3.5424003726802766e-05
+      },
+      "prefill_s": {
+        "p50": 0.01171686100133229,
+        "p95": 0.01758951500232797
+      },
+      "decode_s": {
+        "p50": 0.21939654299785616,
+        "p95": 0.22054819199547637
+      },
+      "ttft_s": {
+        "p50": 0.016772747039794922,
+        "p95": 0.021569252014160156
+      },
+      "e2e_s": {
+        "p50": 0.2353966236114502,
+        "p95": 0.2382509708404541
+      }
+    },
+    "flood": {
+      "n": 1815,
+      "queue_s": {
+        "p50": 0.15776182600529864,
+        "p95": 0.16229452299739933
+      },
+      "prefill_s": {
+        "p50": 0.3208094879955752,
+        "p95": 0.4845578860040405
+      },
+      "decode_s": {
+        "p50": 1.1011049899971113,
+        "p95": 1.1272191499956534
+      },
+      "ttft_s": {
+        "p50": 0.6286795139312744,
+        "p95": 0.8027060031890869
+      },
+      "e2e_s": {
+        "p50": 1.73856782913208,
+        "p95": 1.9158756732940674
+      }
+    },
+    "recovery": {
+      "n": 412,
+      "queue_s": {
+        "p50": 1.8273000023327768e-05,
+        "p95": 3.472399839665741e-05
+      },
+      "prefill_s": {
+        "p50": 0.010470566994627006,
+        "p95": 0.01728477999859024
+      },
+      "decode_s": {
+        "p50": 0.216195922002953,
+        "p95": 0.223076016001869
+      },
+      "ttft_s": {
+        "p50": 0.014704465866088867,
+        "p95": 0.02144479751586914
+      },
+      "e2e_s": {
+        "p50": 0.23379278182983398,
+        "p95": 0.2398686408996582
+      }
+    }
+  },
+  "alerts": {
+    "VllmTTFTp95High": {
+      "fired_in_baseline": false,
+      "first_firing_s_after_fault_start": 69.6,
+      "last_firing_s_after_fault_end": 64.0,
+      "webhook_FIRING_s_after_fault_start": 71.8,
+      "webhook_RESOLVED_s_after_fault_start": 341.8
+    },
+    "VllmCostPerTokenSpike": {
+      "fired_in_baseline": false,
+      "first_firing_s_after_fault_start": null,
+      "last_firing_s_after_fault_end": null,
+      "webhook_FIRING_s_after_fault_start": null,
+      "webhook_RESOLVED_s_after_fault_start": null
+    }
+  },
+  "fault_duration_s": 270.6
+}

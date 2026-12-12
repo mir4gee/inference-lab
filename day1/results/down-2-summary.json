@@ -1,0 +1,11 @@
+{
+  "run_id": "2",
+  "hardware": "laptop RTX 3050 4GB, Qwen2.5-0.5B",
+  "s_after_kill_health_endpoint_refuses": 1.0,
+  "s_after_kill_alert_pending": 5.0,
+  "s_after_kill_alert_firing": 35.1,
+  "s_after_kill_webhook_FIRING": 38.7,
+  "restart_to_healthy_s": 78.2,
+  "s_after_restart_healthy_alert_inactive": 2.0,
+  "s_after_kill_webhook_RESOLVED": 128.7
+}

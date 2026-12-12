@@ -1,0 +1,153 @@
+{
+  "scenario": "trickle",
+  "run_id": "1",
+  "hardware": "laptop RTX 3050 4GB, Qwen2.5-0.5B",
+  "words_per_long_prompt": 809,
+  "clean_start_wait_s": 65,
+  "windows_epoch": {
+    "baseline": [
+      1797093930.6524343,
+      1797094051.0745313
+    ],
+    "trickle": [
+      1797094051.0745504,
+      1797094323.2476392
+    ],
+    "recovery": [
+      1797094323.2476544,
+      1797094473.9609067
+    ]
+  },
+  "phases": {
+    "baseline": {
+      "requests": 326,
+      "errors": 0,
+      "client_latency_p50_s": 0.23828673362731934,
+      "client_latency_p95_s": 0.24053168296813965,
+      "prompt_tokens_median": 41.0,
+      "prom_ttft_p95_max_s": 0.03799999999999999,
+      "steady_tokens_per_s_processed_median": 196.89999999999998,
+      "steady_gen_tokens_per_s_median": 86.52727272727272,
+      "steady_usd_per_1m_tokens_median": 0.7050255118093971,
+      "max_waiting": 0.0,
+      "median_running": 0.0,
+      "max_kv_usage": 0.01253918495297801
+    },
+    "trickle": {
+      "requests": 73,
+      "errors": 0,
+      "client_latency_p50_s": 0.22466182708740234,
+      "client_latency_p95_s": 0.24533677101135254,
+      "prompt_tokens_median": 41,
+      "prom_ttft_p95_max_s": 0.036,
+      "steady_tokens_per_s_processed_median": 19.909090909090907,
+      "steady_gen_tokens_per_s_median": 8.727272727272727,
+      "steady_usd_per_1m_tokens_median": 6.97615423642821,
+      "max_waiting": 0.0,
+      "median_running": 0.0,
+      "max_kv_usage": 0.006269592476489061
+    },
+    "recovery": {
+      "requests": 417,
+      "errors": 0,
+      "client_latency_p50_s": 0.2162332534790039,
+      "client_latency_p95_s": 0.24088644981384277,
+      "prompt_tokens_median": 41,
+      "prom_ttft_p95_max_s": 0.037000000000000005,
+      "steady_tokens_per_s_processed_median": 203.25454545454545,
+      "steady_gen_tokens_per_s_median": 89.19999999999999,
+      "steady_usd_per_1m_tokens_median": 0.6833860161825809,
+      "max_waiting": 0.0,
+      "median_running": 0.0,
+      "max_kv_usage": 0.006269592476489061
+    }
+  },
+  "jaeger_per_phase": {
+    "baseline": {
+      "n": 326,
+      "queue_s": {
+        "p50": 1.8243998056277633e-05,
+        "p95": 3.8360994949471205e-05
+      },
+      "prefill_s": {
+        "p50": 0.011800343003415037,
+        "p95": 0.017865899004391395
+      },
+      "decode_s": {
+        "p50": 0.2194151520016021,
+        "p95": 0.22064020900143078
+      },
+      "ttft_s": {
+        "p50": 0.016910314559936523,
+        "p95": 0.02111983299255371
+      },
+      "e2e_s": {
+        "p50": 0.23554611206054688,
+        "p95": 0.23794865608215332
+      }
+    },
+    "trickle": {
+      "n": 73,
+      "queue_s": {
+        "p50": 2.3212000087369233e-05,
+        "p95": 4.255800013197586e-05
+      },
+      "prefill_s": {
+        "p50": 0.011523419001605362,
+        "p95": 0.012505434002378024
+      },
+      "decode_s": {
+        "p50": 0.20736100200156216,
+        "p95": 0.22884655399684561
+      },
+      "ttft_s": {
+        "p50": 0.014463663101196289,
+        "p95": 0.015409231185913086
+      },
+      "e2e_s": {
+        "p50": 0.22144079208374023,
+        "p95": 0.24255585670471191
+      }
+    },
+    "recovery": {
+      "n": 417,
+      "queue_s": {
+        "p50": 2.0307998056523502e-05,
+        "p95": 2.9113994969520718e-05
+      },
+      "prefill_s": {
+        "p50": 0.010345664995838888,
+        "p95": 0.0146438500014483
+      },
+      "decode_s": {
+        "p50": 0.2005060100054834,
+        "p95": 0.2204227210022509
+      },
+      "ttft_s": {
+        "p50": 0.012824296951293945,
+        "p95": 0.021341323852539062
+      },
+      "e2e_s": {
+        "p50": 0.2132103443145752,
+        "p95": 0.23836398124694824
+      }
+    }
+  },
+  "alerts": {
+    "VllmTTFTp95High": {
+      "fired_in_baseline": false,
+      "first_firing_s_after_fault_start": null,
+      "last_firing_s_after_fault_end": null,
+      "webhook_FIRING_s_after_fault_start": null,
+      "webhook_RESOLVED_s_after_fault_start": null
+    },
+    "VllmCostPerTokenSpike": {
+      "fired_in_baseline": false,
+      "first_firing_s_after_fault_start": 179.6,
+      "last_firing_s_after_fault_end": 12.4,
+      "webhook_FIRING_s_after_fault_start": 179.9,
+      "webhook_RESOLVED_s_after_fault_start": 299.9
+    }
+  },
+  "fault_duration_s": 272.2
+}
